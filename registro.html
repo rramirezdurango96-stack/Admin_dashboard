@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - Registro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+      select option {
+        background-color: rgba(88, 28, 135, 0.95);
+        color: #000000;
+      }
+    </style>
+    <script>
+      function validarNombreApellido(texto) {
+        const regex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,50}$/;
+        return regex.test(texto.trim());
+      }
+
+      function validarCedula(cedula) {
+        const regex = /^\d{6,12}$/;
+        return regex.test(cedula);
+      }
+
+      function validarEmail(email) {
+        const regex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
+        return regex.test(email.trim());
+      }
+
+      function validarTelefono(telefono) {
+        const regex = /^\d{7,15}$/;
+        return regex.test(telefono);
+      }
+
+      function validarFecha(fecha) {
+        if (!fecha) return false;
+        const fechaNacimiento = new Date(fecha);
+        const hoy = new Date();
+        const edad = hoy.getFullYear() - fechaNacimiento.getFullYear();
+        return edad >= 18 && edad <= 120;
+      }
+
+      function mostrarError(campo, mensaje) {
+        const errorDiv = document.getElementById(`error-${campo}`);
+        const input = document.getElementById(campo);
+        errorDiv.textContent = mensaje;
+        errorDiv.classList.remove('hidden');
+        input.classList.add('border-red-500', 'border-2');
+      }
+
+      function limpiarError(campo) {
+        const errorDiv = document.getElementById(`error-${campo}`);
+        const input = document.getElementById(campo);
+        errorDiv.classList.add('hidden');
+        input.classList.remove('border-red-500', 'border-2');
+      }
+
+      function cedulaExiste(cedula) {
+        const personas = JSON.parse(localStorage.getItem('personas')) || [];
+        return personas.some(p => p.cedula === cedula);
+      }
+
+      function emailExiste(email) {
+        const personas = JSON.parse(localStorage.getItem('personas')) || [];
+        return personas.some(p => p.email.toLowerCase() === email.toLowerCase());
+      }
+
+      function validarFormulario() {
+        let esValido = true;
+
+        const nombre = document.getElementById("nombre").value;
+        if (!validarNombreApellido(nombre)) {
+          mostrarError("nombre", "El nombre debe contener solo letras (mínimo 2 caracteres)");
+          esValido = false;
+        } else {
+          limpiarError("nombre");
+        }
+
+        const apellido = document.getElementById("apellido").value;
+        if (!validarNombreApellido(apellido)) {
+          mostrarError("apellido", "El apellido debe contener solo letras (mínimo 2 caracteres)");
+          esValido = false;
+        } else {
+          limpiarError("apellido");
+        }
+
+        const cedula = document.getElementById("cedula").value;
+        if (!validarCedula(cedula)) {
+          mostrarError("cedula", "La cédula debe tener entre 6 y 12 dígitos");
+          esValido = false;
+        } else if (cedulaExiste(cedula)) {
+          mostrarError("cedula", "Esta cédula ya está registrada");
+          esValido = false;
+        } else {
+          limpiarError("cedula");
+        }
+
+        const email = document.getElementById("email").value;
+        if (!validarEmail(email)) {
+          mostrarError("email", "Ingrese un email válido (ejemplo@dominio.com)");
+          esValido = false;
+        } else if (emailExiste(email)) {
+          mostrarError("email", "Este email ya está registrado");
+          esValido = false;
+        } else {
+          limpiarError("email");
+        }
+
+        const fecha = document.getElementById("fecha_nacimiento").value;
+        if (!validarFecha(fecha)) {
+          mostrarError("fecha_nacimiento", "Debe ser mayor de 18 años");
+          esValido = false;
+        } else {
+          limpiarError("fecha_nacimiento");
+        }
+
+        const telefono = document.getElementById("telefono").value;
+        if (!validarTelefono(telefono)) {
+          mostrarError("telefono", "El teléfono debe tener entre 7 y 15 dígitos");
+          esValido = false;
+        } else {
+          limpiarError("telefono");
+        }
+
+        const sexo = document.getElementById("sexo").value;
+        if (!sexo) {
+          mostrarError("sexo", "Debe seleccionar una opción");
+          esValido = false;
+        } else {
+          limpiarError("sexo");
+        }
+
+        const rol = document.getElementById("rol").value;
+        if (!rol) {
+          mostrarError("rol", "Debe seleccionar un rol");
+          esValido = false;
+        } else {
+          limpiarError("rol");
+        }
+
+        return esValido;
+      }
+
+      function guardarpersona(){
+        if (!validarFormulario()) {
+          return;
+        }
+
+        let persona = {
+          id: Date.now(),
+          nombre: document.getElementById("nombre").value.trim(),
+          apellido: document.getElementById("apellido").value.trim(),
+          cedula: document.getElementById("cedula").value,
+          email: document.getElementById("email").value.trim().toLowerCase(),
+          fecha_de_nacimiento: document.getElementById("fecha_nacimiento").value,
+          telefono: document.getElementById("telefono").value,
+          sexo: document.getElementById("sexo").value,
+          rol: document.getElementById("rol").value
+        };
+        
+        let personas = JSON.parse(localStorage.getItem('personas')) || [];
+        personas.push(persona);
+        localStorage.setItem('personas', JSON.stringify(personas));
+        
+        document.getElementById("formulario").reset();
+        limpiarTodosLosErrores();
+        mostrarMensajeExito();
+      }
+
+      function limpiarTodosLosErrores() {
+        const campos = ["nombre", "apellido", "cedula", "email", "fecha_nacimiento", "telefono", "sexo", "rol"];
+        campos.forEach(campo => {
+          const errorDiv = document.getElementById(`error-${campo}`);
+          const input = document.getElementById(campo);
+          if (errorDiv) errorDiv.classList.add('hidden');
+          if (input) {
+            input.classList.remove('border-red-500', 'border-2');
+          }
+        });
+      }
+
+      function mostrarMensajeExito() {
+        const mensaje = document.getElementById('mensajeExito');
+        mensaje.classList.remove('hidden');
+        setTimeout(() => {
+          mensaje.classList.add('hidden');
+        }, 3000);
+      }
+    </script>
+  </head>
+  <body
+    class="h-screen flex flex-col bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 relative overflow-hidden"
+  >
+    <div class="absolute inset-0 opacity-30">
+      <div
+        class="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl animate-pulse"
+      ></div>
+      <div
+        class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl animate-pulse"
+        style="animation-delay: 2s"
+      ></div>
+    </div>
+    <header
+      class="bg-purple-900/30 backdrop-blur-md border-b border-purple-500/30 text-white p-4 relative z-10"
+    >
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <div
+            class="w-8 h-8 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center shadow-lg shadow-purple-500/50"
+          >
+            <span class="text-xl">⚡</span>
+          </div>
+          <h1
+            class="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent"
+          >
+            Dashboard - Registro
+          </h1>
+        </div>
+        <div class="flex items-center space-x-4">
+          <span class="text-sm text-purple-200">Welcome, Administrator</span>
+          <div
+            class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center shadow-lg shadow-purple-500/50 border-2 border-purple-400/50"
+          >
+            <span class="text-lg">👤</span>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div class="flex flex-1 overflow-hidden relative z-10">
+      <aside
+        class="bg-gray-900/40 backdrop-blur-md border-r border-purple-500/30 text-white w-64 p-6"
+      >
+        <h2 class="text-xl font-bold mb-6 text-white">Navigation</h2>
+        <nav class="flex flex-col space-y-2">
+          <a
+            href="index.html"
+            class="flex items-center space-x-3 p-3 rounded-lg border border-transparent hover:bg-purple-600/20 hover:border-purple-500/30 hover:backdrop-blur-sm transition-all"
+          >
+            <span class="text-xl">🏠</span>
+            <span class="font-medium text-gray-300 hover:text-white transition-colors">Dashboard</span>
+          </a>
+
+          <a
+            href="registro.html"
+            class="flex items-center space-x-3 bg-purple-600/30 backdrop-blur-sm p-3 rounded-lg border border-purple-400/50 shadow-md shadow-purple-500/30 hover:bg-purple-600/50 hover:border-purple-400 transition-all"
+          >
+            <span class="text-xl">📝</span>
+            <span class="font-medium text-white">Registro</span>
+          </a>
+
+          <a
+            href="listado.html"
+            class="flex items-center space-x-3 p-3 rounded-lg border border-transparent hover:bg-purple-600/20 hover:border-purple-500/30 hover:backdrop-blur-sm transition-all"
+          >
+            <span class="text-xl">📋</span>
+            <span class="font-medium text-gray-300 hover:text-white transition-colors">Listado</span>
+          </a>
+
+          <a
+            href="buscar.html"
+            class="flex items-center space-x-3 p-3 rounded-lg border border-transparent hover:bg-purple-600/20 hover:border-purple-500/30 hover:backdrop-blur-sm transition-all"
+          >
+            <span class="text-xl">🔍</span>
+            <span class="font-medium text-gray-300 hover:text-white transition-colors">Buscar</span>
+          </a>
+
+          <a
+            href="calculadora.html"
+            class="flex items-center space-x-3 p-3 rounded-lg border border-transparent hover:bg-purple-600/20 hover:border-purple-500/30 hover:backdrop-blur-sm transition-all"
+          >
+            <span class="text-xl">🔢</span>
+            <span class="font-medium text-gray-300 hover:text-white transition-colors">Calculadora</span>
+          </a>
+
+          <a
+            href="#"
+            class="flex items-center space-x-3 p-3 rounded-lg border border-transparent hover:bg-cyan-600/20 hover:border-cyan-500/30 hover:backdrop-blur-sm transition-all"
+          >
+            <span class="text-xl">❓</span>
+            <span class="font-medium text-gray-300 hover:text-white transition-colors">Help</span>
+          </a>
+        </nav>
+      </aside>
+      <main class="flex-1 overflow-y-auto p-6">
+        <div class="mb-8">
+          <h2
+            class="text-3xl font-bold bg-gradient-to-r from-purple-300 via-pink-300 to-cyan-300 bg-clip-text text-transparent"
+          >
+            Registro de Personas
+          </h2>
+          <p class="text-white mt-2">
+            Complete el formulario para registrar una nueva persona en el sistema.
+          </p>
+        </div>
+
+        <div id="mensajeExito" class="hidden mb-6 bg-green-500/20 backdrop-blur-md border border-green-500/50 rounded-lg p-4">
+          <p class="text-green-400 font-semibold">✅ Persona registrada exitosamente</p>
+        </div>
+
+        <div
+          class="bg-purple-900/20 backdrop-blur-md rounded-xl shadow-2xl border border-purple-500/30 p-6"
+        >
+          <div class="mb-6">
+            <h3
+              class="text-2xl font-bold bg-gradient-to-r from-purple-300 via-pink-300 to-cyan-300 bg-clip-text text-transparent"
+            >
+              Formulario de Registro
+            </h3>
+            <p class="text-sm text-white mt-1">
+              Complete todos los campos requeridos
+            </p>
+          </div>
+
+          <form id="formulario" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-purple-300 text-sm font-medium mb-2">Nombre:</label>
+                <input
+                  type="text"
+                  required
+                  id="nombre"
+                  class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white placeholder-purple-300/50 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+                  placeholder="Ingrese el nombre"
+                />
+                <div id="error-nombre" class="text-red-400 text-xs mt-1 hidden"></div>
+              </div>
+
+              <div>
+                <label class="block text-purple-300 text-sm font-medium mb-2">Apellido:</label>
+                <input
+                  type="text"
+                  required
+                  id="apellido"
+                  class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white placeholder-purple-300/50 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+                  placeholder="Ingrese el apellido"
+                />
+                <div id="error-apellido" class="text-red-400 text-xs mt-1 hidden"></div>
+              </div>
+
+              <div>
+                <label class="block text-purple-300 text-sm font-medium mb-2">Cédula:</label>
+                <input
+                  type="text"
+                  required
+                  id="cedula"
+                  maxlength="12"
+                  class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white placeholder-purple-300/50 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+                  placeholder="6-12 dígitos"
+                />
+                <div id="error-cedula" class="text-red-400 text-xs mt-1 hidden"></div>
+              </div>
+
+              <div>
+                <label class="block text-purple-300 text-sm font-medium mb-2">Email:</label>
+                <input
+                  type="email"
+                  required
+                  id="email"
+                  class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white placeholder-purple-300/50 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+                  placeholder="ejemplo@correo.com"
+                />
+                <div id="error-email" class="text-red-400 text-xs mt-1 hidden"></div>
+              </div>
+
+              <div>
+                <label class="block text-purple-300 text-sm font-medium mb-2">Fecha de Nacimiento:</label>
+                <input
+                  type="date"
+                  required
+                  id="fecha_nacimiento"
+                  class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all [color-scheme:dark]"
+                />
+                <div id="error-fecha_nacimiento" class="text-red-400 text-xs mt-1 hidden"></div>
+              </div>
+
+              <div>
+                <label class="block text-purple-300 text-sm font-medium mb-2">Teléfono:</label>
+                <input
+                  type="tel"
+                  required
+                  id="telefono"
+                  maxlength="15"
+                  class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white placeholder-purple-300/50 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+                  placeholder="7-15 dígitos"
+                />
+                <div id="error-telefono" class="text-red-400 text-xs mt-1 hidden"></div>
+              </div>
+
+              <div>
+                <label class="block text-purple-300 text-sm font-medium mb-2">Sexo:</label>
+                <select
+                  required
+                  id="sexo"
+                  class="w-full px-4 py-2 bg-purple-700/30 backdrop-blur-lg border border-purple-500/50 rounded-lg text-black font-medium focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all cursor-pointer hover:bg-purple-700/40"
+                >
+                  <option value="">Seleccione...</option>
+                  <option value="Masculino">Masculino</option>
+                  <option value="Femenino">Femenino</option>
+                  <option value="Prefiero no decir">Prefiero no decir</option>
+                </select>
+                <div id="error-sexo" class="text-red-400 text-xs mt-1 hidden"></div>
+              </div>
+
+              <div>
+                <label class="block text-purple-300 text-sm font-medium mb-2">Rol:</label>
+                <select
+                  required
+                  id="rol"
+                  class="w-full px-4 py-2 bg-purple-700/30 backdrop-blur-lg border border-purple-500/50 rounded-lg text-black font-medium focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all cursor-pointer hover:bg-purple-700/40"
+                >
+                  <option value="">Seleccione...</option>
+                  <option value="Usuario">Usuario</option>
+                  <option value="Admin">Admin</option>
+                </select>
+                <div id="error-rol" class="text-red-400 text-xs mt-1 hidden"></div>
+              </div>
+            </div>
+
+            <div class="flex space-x-4 pt-4">
+              <button
+                type="button"
+                onclick="guardarpersona()"
+                class="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-3 px-6 rounded-lg shadow-lg shadow-purple-500/50 transition-all"
+              >
+                💾 Guardar Persona
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+    <footer
+      class="bg-gray-900/40 backdrop-blur-md border-t border-purple-500/30 text-white p-6 relative z-10"
+    >
+      <div class="flex flex-col md:flex-row items-center justify-between">
+        <div class="text-center md:text-left mb-4 md:mb-0">
+          <p class="text-sm text-white">
+            &copy; 2025 My Dashboard. All rights reserved.
+          </p>
+          <p class="text-xs text-white mt-1">Built with HTML & Tailwind CSS</p>
+        </div>
+        <div class="flex space-x-6">
+          <a href="#" class="text-sm text-white hover:text-pink-400 transition-colors">Privacy Policy</a>
+          <a href="#" class="text-sm text-white hover:text-pink-400 transition-colors">Terms of Service</a>
+          <a href="#" class="text-sm text-white hover:text-cyan-400 transition-colors">Contact</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

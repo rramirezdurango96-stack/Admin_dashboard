@@ -12,18 +12,27 @@
       }
     </style>
     <script>
+      const API_URL = "https://6938c1094618a71d77d127da.mockapi.io/:endpoint";
+
       let personas = [];
 
-      function cargarPersonas() {
-        const datosStorage = localStorage.getItem('personas');
-        personas = datosStorage ? JSON.parse(datosStorage) : [];
-        mostrarTabla();
+      // CARGAR (GET)
+      async function cargarPersonas() {
+        try {
+          const respuesta = await fetch(API_URL);
+          personas = await respuesta.json();
+          mostrarTabla();
+        } catch (error) {
+          console.error("Error:", error);
+          document.getElementById("tablaPersonas").innerHTML =
+            '<tr><td colspan="9" class="text-center text-red-400 p-4">Error cargando datos del servidor</td></tr>';
+        }
       }
 
       function mostrarTabla() {
         const tbody = document.getElementById("tablaPersonas");
         tbody.innerHTML = "";
-        
+
         if (personas.length === 0) {
           tbody.innerHTML = `
             <tr>
@@ -39,102 +48,147 @@
           const fila = tbody.insertRow();
           fila.className = "hover:bg-purple-500/10 transition-colors";
           fila.innerHTML = `
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${persona.nombre}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${persona.apellido}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${persona.cedula}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-purple-300">${persona.email}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${persona.fecha_de_nacimiento}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${persona.telefono}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${persona.sexo}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${
+              persona.nombre
+            }</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${
+              persona.apellido
+            }</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${
+              persona.cedula
+            }</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-purple-300">${
+              persona.email
+            }</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${
+              persona.fecha_de_nacimiento
+            }</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${
+              persona.telefono
+            }</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${
+              persona.sexo
+            }</td>
             <td class="px-6 py-4 whitespace-nowrap">
-              <span class="px-3 py-1 rounded-full text-xs font-semibold ${persona.rol === 'Admin' ? 'bg-pink-500/20 text-pink-400 border border-pink-400/30' : 'bg-cyan-500/20 text-cyan-400 border border-cyan-400/30'}">
+              <span class="px-3 py-1 rounded-full text-xs font-semibold ${
+                persona.rol === "Admin"
+                  ? "bg-pink-500/20 text-pink-400 border border-pink-400/30"
+                  : "bg-cyan-500/20 text-cyan-400 border border-cyan-400/30"
+              }">
                 ${persona.rol}
               </span>
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">
-              <button onclick="editarPersona(${persona.id})" class="bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 px-3 py-1 rounded-lg border border-blue-400/30 transition-all">
+              <button onclick="editarPersona('${persona.id}')" class="bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 px-3 py-1 rounded-lg border border-blue-400/30 transition-all">
                 ✏️ Editar
               </button>
-              <button onclick="eliminarPersona(${persona.id})" class="bg-red-500/20 hover:bg-red-500/30 text-red-400 px-3 py-1 rounded-lg border border-red-400/30 transition-all">
+              <button onclick="eliminarPersona('${persona.id}')" class="bg-red-500/20 hover:bg-red-500/30 text-red-400 px-3 py-1 rounded-lg border border-red-400/30 transition-all">
                 🗑️ Eliminar
               </button>
             </td>
           `;
         });
 
-        document.getElementById('totalRegistros').textContent = personas.length;
+        document.getElementById("totalRegistros").textContent = personas.length;
       }
 
       function editarPersona(id) {
-        const persona = personas.find(p => p.id === id);
+        const persona = personas.find((p) => p.id === id);
         if (!persona) return;
 
-        document.getElementById('editId').value = persona.id;
-        document.getElementById('editNombre').value = persona.nombre;
-        document.getElementById('editApellido').value = persona.apellido;
-        document.getElementById('editCedula').value = persona.cedula;
-        document.getElementById('editEmail').value = persona.email;
-        document.getElementById('editFecha').value = persona.fecha_de_nacimiento;
-        document.getElementById('editTelefono').value = persona.telefono;
-        document.getElementById('editSexo').value = persona.sexo;
-        document.getElementById('editRol').value = persona.rol;
+        document.getElementById("editId").value = persona.id;
+        document.getElementById("editNombre").value = persona.nombre;
+        document.getElementById("editApellido").value = persona.apellido;
+        document.getElementById("editCedula").value = persona.cedula;
+        document.getElementById("editEmail").value = persona.email;
+        document.getElementById("editFecha").value =
+          persona.fecha_de_nacimiento;
+        document.getElementById("editTelefono").value = persona.telefono;
+        document.getElementById("editSexo").value = persona.sexo;
+        document.getElementById("editRol").value = persona.rol;
 
-        document.getElementById('modalEditar').classList.remove('hidden');
+        document.getElementById("modalEditar").classList.remove("hidden");
       }
 
       function cerrarModal() {
-        document.getElementById('modalEditar').classList.add('hidden');
+        document.getElementById("modalEditar").classList.add("hidden");
       }
 
-      function guardarEdicion() {
-        const id = parseInt(document.getElementById('editId').value);
-        const index = personas.findIndex(p => p.id === id);
+      async function guardarEdicion() {
+        const id = document.getElementById("editId").value;
 
-        if (index !== -1) {
-          personas[index] = {
-            id: id,
-            nombre: document.getElementById('editNombre').value.trim(),
-            apellido: document.getElementById('editApellido').value.trim(),
-            cedula: document.getElementById('editCedula').value,
-            email: document.getElementById('editEmail').value.trim().toLowerCase(),
-            fecha_de_nacimiento: document.getElementById('editFecha').value,
-            telefono: document.getElementById('editTelefono').value,
-            sexo: document.getElementById('editSexo').value,
-            rol: document.getElementById('editRol').value
-          };
+        const datosActualizados = {
+          nombre: document.getElementById("editNombre").value.trim(),
+          apellido: document.getElementById("editApellido").value.trim(),
+          cedula: document.getElementById("editCedula").value,
+          email: document
+            .getElementById("editEmail")
+            .value.trim()
+            .toLowerCase(),
+          fecha_de_nacimiento: document.getElementById("editFecha").value,
+          telefono: document.getElementById("editTelefono").value,
+          sexo: document.getElementById("editSexo").value,
+          rol: document.getElementById("editRol").value,
+        };
 
-          localStorage.setItem('personas', JSON.stringify(personas));
-          mostrarTabla();
-          cerrarModal();
-          mostrarMensaje('✅ Persona actualizada exitosamente', 'green');
+        try {
+          const respuesta = await fetch(`${API_URL}/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(datosActualizados),
+          });
+
+          if (respuesta.ok) {
+            cerrarModal();
+            mostrarMensaje("✅ Persona actualizada exitosamente", "green");
+            cargarPersonas(); // Recargar tabla
+          } else {
+            alert("Error al actualizar");
+          }
+        } catch (error) {
+          console.error(error);
         }
       }
 
-      function eliminarPersona(id) {
-        if (!confirm('¿Estás seguro de eliminar este registro?')) return;
+      async function eliminarPersona(id) {
+        if (
+          !confirm("¿Estás seguro de eliminar este registro permanentemente?")
+        )
+          return;
 
-        personas = personas.filter(p => p.id !== id);
-        localStorage.setItem('personas', JSON.stringify(personas));
-        mostrarTabla();
-        mostrarMensaje('🗑️ Persona eliminada exitosamente', 'red');
+        try {
+          // Usamos el ID para borrar específicamente ese registro en la API
+          const respuesta = await fetch(`${API_URL}/${id}`, {
+            method: "DELETE",
+          });
+
+          if (respuesta.ok) {
+            mostrarMensaje("🗑️ Persona eliminada exitosamente", "red");
+            cargarPersonas(); // Recargamos la tabla para ver los cambios
+          } else {
+            alert("No se pudo eliminar el registro");
+          }
+        } catch (error) {
+          console.error(error);
+        }
       }
 
       function limpiarTodo() {
-        if (!confirm('¿Estás seguro de eliminar TODOS los registros?')) return;
+        if (!confirm("¿Estás seguro de eliminar TODOS los registros?")) return;
 
         personas = [];
-        localStorage.removeItem('personas');
+        localStorage.removeItem("personas");
         mostrarTabla();
-        mostrarMensaje('🗑️ Todos los registros han sido eliminados', 'red');
+        mostrarMensaje("🗑️ Todos los registros han sido eliminados", "red");
       }
 
       function mostrarMensaje(texto, color) {
-        const mensaje = document.getElementById('mensaje');
+        const mensaje = document.getElementById("mensaje");
         mensaje.textContent = texto;
         mensaje.className = `mb-6 backdrop-blur-md border rounded-lg p-4 bg-${color}-500/20 border-${color}-500/50 text-${color}-400 font-semibold`;
-        mensaje.classList.remove('hidden');
+        mensaje.classList.remove("hidden");
         setTimeout(() => {
-          mensaje.classList.add('hidden');
+          mensaje.classList.add("hidden");
         }, 3000);
       }
 
@@ -190,7 +244,10 @@
             class="flex items-center space-x-3 p-3 rounded-lg border border-transparent hover:bg-purple-600/20 hover:border-purple-500/30 hover:backdrop-blur-sm transition-all"
           >
             <span class="text-xl">🏠</span>
-            <span class="font-medium text-gray-300 hover:text-white transition-colors">Dashboard</span>
+            <span
+              class="font-medium text-gray-300 hover:text-white transition-colors"
+              >Dashboard</span
+            >
           </a>
 
           <a
@@ -198,7 +255,10 @@
             class="flex items-center space-x-3 p-3 rounded-lg border border-transparent hover:bg-purple-600/20 hover:border-purple-500/30 hover:backdrop-blur-sm transition-all"
           >
             <span class="text-xl">📝</span>
-            <span class="font-medium text-gray-300 hover:text-white transition-colors">Registro</span>
+            <span
+              class="font-medium text-gray-300 hover:text-white transition-colors"
+              >Registro</span
+            >
           </a>
 
           <a
@@ -214,7 +274,10 @@
             class="flex items-center space-x-3 p-3 rounded-lg border border-transparent hover:bg-purple-600/20 hover:border-purple-500/30 hover:backdrop-blur-sm transition-all"
           >
             <span class="text-xl">🔍</span>
-            <span class="font-medium text-gray-300 hover:text-white transition-colors">Buscar</span>
+            <span
+              class="font-medium text-gray-300 hover:text-white transition-colors"
+              >Buscar</span
+            >
           </a>
 
           <a
@@ -222,7 +285,10 @@
             class="flex items-center space-x-3 p-3 rounded-lg border border-transparent hover:bg-purple-600/20 hover:border-purple-500/30 hover:backdrop-blur-sm transition-all"
           >
             <span class="text-xl">🔢</span>
-            <span class="font-medium text-gray-300 hover:text-white transition-colors">Calculadora</span>
+            <span
+              class="font-medium text-gray-300 hover:text-white transition-colors"
+              >Calculadora</span
+            >
           </a>
 
           <a
@@ -230,7 +296,10 @@
             class="flex items-center space-x-3 p-3 rounded-lg border border-transparent hover:bg-cyan-600/20 hover:border-cyan-500/30 hover:backdrop-blur-sm transition-all"
           >
             <span class="text-xl">❓</span>
-            <span class="font-medium text-gray-300 hover:text-white transition-colors">Help</span>
+            <span
+              class="font-medium text-gray-300 hover:text-white transition-colors"
+              >Help</span
+            >
           </a>
         </nav>
       </aside>
@@ -255,8 +324,12 @@
             <div class="flex items-center space-x-4">
               <div class="text-4xl">📊</div>
               <div>
-                <h3 class="text-purple-300 text-sm font-medium">Total de Registros</h3>
-                <p id="totalRegistros" class="text-3xl font-bold text-white">0</p>
+                <h3 class="text-purple-300 text-sm font-medium">
+                  Total de Registros
+                </h3>
+                <p id="totalRegistros" class="text-3xl font-bold text-white">
+                  0
+                </p>
               </div>
             </div>
           </div>
@@ -265,7 +338,9 @@
         <div
           class="bg-purple-900/20 backdrop-blur-md rounded-xl shadow-2xl border border-purple-500/30 overflow-hidden"
         >
-          <div class="p-6 border-b border-purple-500/30 flex items-center justify-between">
+          <div
+            class="p-6 border-b border-purple-500/30 flex items-center justify-between"
+          >
             <div>
               <h3
                 class="text-2xl font-bold bg-gradient-to-r from-purple-300 via-pink-300 to-cyan-300 bg-clip-text text-transparent"
@@ -283,24 +358,62 @@
               🗑️ Limpiar Todo
             </button>
           </div>
-          
+
           <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-purple-500/30">
               <thead class="bg-purple-900/40">
                 <tr>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider">Nombre</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider">Apellido</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider">Cédula</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider">Email</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider">F. Nacimiento</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider">Teléfono</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider">Sexo</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider">Rol</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider">Acciones</th>
+                  <th
+                    class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider"
+                  >
+                    Nombre
+                  </th>
+                  <th
+                    class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider"
+                  >
+                    Apellido
+                  </th>
+                  <th
+                    class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider"
+                  >
+                    Cédula
+                  </th>
+                  <th
+                    class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider"
+                  >
+                    Email
+                  </th>
+                  <th
+                    class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider"
+                  >
+                    F. Nacimiento
+                  </th>
+                  <th
+                    class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider"
+                  >
+                    Teléfono
+                  </th>
+                  <th
+                    class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider"
+                  >
+                    Sexo
+                  </th>
+                  <th
+                    class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider"
+                  >
+                    Rol
+                  </th>
+                  <th
+                    class="px-6 py-3 text-left text-xs font-medium text-purple-300 uppercase tracking-wider"
+                  >
+                    Acciones
+                  </th>
                 </tr>
               </thead>
-              <tbody id="tablaPersonas" class="divide-y divide-purple-500/20">
-              </tbody>
+              <tbody
+                id="tablaPersonas"
+                class="divide-y divide-purple-500/20"
+              ></tbody>
             </table>
           </div>
         </div>
@@ -308,51 +421,104 @@
     </div>
 
     <!-- Modal de Edición -->
-    <div id="modalEditar" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div class="bg-gray-900/95 backdrop-blur-md border border-purple-500/30 rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div
+      id="modalEditar"
+      class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+    >
+      <div
+        class="bg-gray-900/95 backdrop-blur-md border border-purple-500/30 rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+      >
         <div class="p-6 border-b border-purple-500/30">
-          <h3 class="text-2xl font-bold bg-gradient-to-r from-purple-300 via-pink-300 to-cyan-300 bg-clip-text text-transparent">
+          <h3
+            class="text-2xl font-bold bg-gradient-to-r from-purple-300 via-pink-300 to-cyan-300 bg-clip-text text-transparent"
+          >
             Editar Persona
           </h3>
         </div>
         <div class="p-6">
-          <input type="hidden" id="editId">
+          <input type="hidden" id="editId" />
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-purple-300 text-sm font-medium mb-2">Nombre:</label>
-              <input type="text" id="editNombre" class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all">
+              <label class="block text-purple-300 text-sm font-medium mb-2"
+                >Nombre:</label
+              >
+              <input
+                type="text"
+                id="editNombre"
+                class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+              />
             </div>
             <div>
-              <label class="block text-purple-300 text-sm font-medium mb-2">Apellido:</label>
-              <input type="text" id="editApellido" class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all">
+              <label class="block text-purple-300 text-sm font-medium mb-2"
+                >Apellido:</label
+              >
+              <input
+                type="text"
+                id="editApellido"
+                class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+              />
             </div>
             <div>
-              <label class="block text-purple-300 text-sm font-medium mb-2">Cédula:</label>
-              <input type="text" id="editCedula" class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all">
+              <label class="block text-purple-300 text-sm font-medium mb-2"
+                >Cédula:</label
+              >
+              <input
+                type="text"
+                id="editCedula"
+                class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+              />
             </div>
             <div>
-              <label class="block text-purple-300 text-sm font-medium mb-2">Email:</label>
-              <input type="email" id="editEmail" class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all">
+              <label class="block text-purple-300 text-sm font-medium mb-2"
+                >Email:</label
+              >
+              <input
+                type="email"
+                id="editEmail"
+                class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+              />
             </div>
             <div>
-              <label class="block text-purple-300 text-sm font-medium mb-2">Fecha de Nacimiento:</label>
-              <input type="date" id="editFecha" class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all [color-scheme:dark]">
+              <label class="block text-purple-300 text-sm font-medium mb-2"
+                >Fecha de Nacimiento:</label
+              >
+              <input
+                type="date"
+                id="editFecha"
+                class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all [color-scheme:dark]"
+              />
             </div>
             <div>
-              <label class="block text-purple-300 text-sm font-medium mb-2">Teléfono:</label>
-              <input type="tel" id="editTelefono" class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all">
+              <label class="block text-purple-300 text-sm font-medium mb-2"
+                >Teléfono:</label
+              >
+              <input
+                type="tel"
+                id="editTelefono"
+                class="w-full px-4 py-2 bg-purple-900/30 backdrop-blur-sm border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+              />
             </div>
             <div>
-              <label class="block text-purple-300 text-sm font-medium mb-2">Sexo:</label>
-              <select id="editSexo" class="w-full px-4 py-2 bg-purple-700/30 backdrop-blur-lg border border-purple-500/50 rounded-lg text-black font-medium focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all cursor-pointer hover:bg-purple-700/40">
+              <label class="block text-purple-300 text-sm font-medium mb-2"
+                >Sexo:</label
+              >
+              <select
+                id="editSexo"
+                class="w-full px-4 py-2 bg-purple-700/30 backdrop-blur-lg border border-purple-500/50 rounded-lg text-black font-medium focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all cursor-pointer hover:bg-purple-700/40"
+              >
                 <option value="Masculino">Masculino</option>
                 <option value="Femenino">Femenino</option>
                 <option value="Prefiero no decir">Prefiero no decir</option>
               </select>
             </div>
             <div>
-              <label class="block text-purple-300 text-sm font-medium mb-2">Rol:</label>
-              <select id="editRol" class="w-full px-4 py-2 bg-purple-700/30 backdrop-blur-lg border border-purple-500/50 rounded-lg text-black font-medium focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all cursor-pointer hover:bg-purple-700/40">
+              <label class="block text-purple-300 text-sm font-medium mb-2"
+                >Rol:</label
+              >
+              <select
+                id="editRol"
+                class="w-full px-4 py-2 bg-purple-700/30 backdrop-blur-lg border border-purple-500/50 rounded-lg text-black font-medium focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all cursor-pointer hover:bg-purple-700/40"
+              >
                 <option value="Usuario">Usuario</option>
                 <option value="Admin">Admin</option>
               </select>
@@ -360,10 +526,16 @@
           </div>
         </div>
         <div class="p-6 border-t border-purple-500/30 flex space-x-4">
-          <button onclick="guardarEdicion()" class="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-2 px-4 rounded-lg transition-all">
+          <button
+            onclick="guardarEdicion()"
+            class="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-2 px-4 rounded-lg transition-all"
+          >
             💾 Guardar Cambios
           </button>
-          <button onclick="cerrarModal()" class="bg-gray-500/20 hover:bg-gray-500/30 text-gray-300 font-semibold py-2 px-4 rounded-lg border border-gray-400/30 transition-all">
+          <button
+            onclick="cerrarModal()"
+            class="bg-gray-500/20 hover:bg-gray-500/30 text-gray-300 font-semibold py-2 px-4 rounded-lg border border-gray-400/30 transition-all"
+          >
             ❌ Cancelar
           </button>
         </div>
@@ -381,9 +553,21 @@
           <p class="text-xs text-white mt-1">Built with HTML & Tailwind CSS</p>
         </div>
         <div class="flex space-x-6">
-          <a href="#" class="text-sm text-white hover:text-pink-400 transition-colors">Privacy Policy</a>
-          <a href="#" class="text-sm text-white hover:text-pink-400 transition-colors">Terms of Service</a>
-          <a href="#" class="text-sm text-white hover:text-cyan-400 transition-colors">Contact</a>
+          <a
+            href="#"
+            class="text-sm text-white hover:text-pink-400 transition-colors"
+            >Privacy Policy</a
+          >
+          <a
+            href="#"
+            class="text-sm text-white hover:text-pink-400 transition-colors"
+            >Terms of Service</a
+          >
+          <a
+            href="#"
+            class="text-sm text-white hover:text-cyan-400 transition-colors"
+            >Contact</a
+          >
         </div>
       </div>
     </footer>

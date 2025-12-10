@@ -15,7 +15,6 @@
       // --- CONFIGURACIÓN API ---
       const API_URL = "https://6938c1094618a71d77d127da.mockapi.io/personas";
 
-      // --- FUNCIONES DE VALIDACIÓN DE FORMATO (Síncronas) ---
       function validarNombreApellido(texto) {
         const regex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,50}$/;
         return regex.test(texto.trim());
@@ -44,7 +43,7 @@
         return edad >= 18 && edad <= 120;
       }
 
-      // --- FUNCIONES DE UI (Mostrar/Ocultar errores) ---
+
       function mostrarError(campo, mensaje) {
         const errorDiv = document.getElementById(`error-${campo}`);
         const input = document.getElementById(campo);
@@ -85,7 +84,7 @@
           mostrarError("cedula", "Debe tener entre 6 y 12 dígitos");
           esValido = false;
         } else {
-          limpiarError("cedula"); // Ya no validamos duplicados aquí, sino al enviar
+          limpiarError("cedula");
         }
 
         const email = document.getElementById("email").value;
@@ -93,7 +92,7 @@
           mostrarError("email", "Email inválido (ejemplo@dominio.com)");
           esValido = false;
         } else {
-          limpiarError("email"); // Ya no validamos duplicados aquí, sino al enviar
+          limpiarError("email");
         }
 
         const fecha = document.getElementById("fecha_nacimiento").value;
@@ -152,14 +151,14 @@
       }
 
       async function guardarpersona() {
-        // 1. Validamos formato primero (rápido)
+
         if (!validarFormulario()) return;
 
         // 2. Preparamos datos
         const cedula = document.getElementById("cedula").value;
         const email = document.getElementById("email").value.trim().toLowerCase();
 
-        // 3. Validamos duplicados en la API (lento/asíncrono)
+
         const duplicados = await verificarDuplicados(cedula, email);
 
         if (duplicados.existeCedula) {

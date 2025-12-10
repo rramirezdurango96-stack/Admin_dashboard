@@ -12,7 +12,6 @@
       }
     </style>
     <script>
-      // ⚠️ URL CORREGIDA: Cambié ':endpoint' por 'personas'
       const API_URL = "https://6938c1094618a71d77d127da.mockapi.io/personas";
 
       let personas = [];
@@ -149,7 +148,6 @@
         }
       }
 
-      // --- FUNCIÓN LIMPIAR TODO (BORRADO UNO POR UNO) ---
       async function limpiarTodo() {
         if (personas.length === 0) {
           alert("No hay registros para eliminar");
@@ -158,7 +156,6 @@
 
         if (!confirm("⚠️ ADVERTENCIA: Se eliminarán TODOS los registros de la base de datos PERMANENTEMENTE. ¿Estás seguro?")) return;
 
-        // Deshabilitar botón para evitar clics múltiples
         const btn = event.target;
         const textoOriginal = btn.innerHTML;
         btn.disabled = true;

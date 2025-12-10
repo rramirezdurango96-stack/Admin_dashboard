@@ -12,15 +12,25 @@
       }
     </style>
     <script>
+      // 1. CONFIGURACIÓN API
+      const API_URL = "https://6938c1094618a71d77d127da.mockapi.io/personas";
+
       let personas = [];
       let resultados = [];
 
-      function cargarDatos() {
-        const datosStorage = localStorage.getItem('personas');
-        personas = datosStorage ? JSON.parse(datosStorage) : [];
-        document.getElementById('totalDisponibles').textContent = personas.length;
+      // 2. CARGAR DATOS (GET)
+      async function cargarDatos() {
+        try {
+          const respuesta = await fetch(API_URL);
+          personas = await respuesta.json();
+          document.getElementById('totalDisponibles').textContent = personas.length;
+        } catch (error) {
+          console.error("Error al cargar datos:", error);
+          mostrarMensaje('❌ Error de conexión con la base de datos', 'red');
+        }
       }
 
+      // 3. BUSCAR (Filtra los datos cargados)
       function buscarPersonas() {
         const criterio = document.getElementById('criterioBusqueda').value;
         const valorBusqueda = document.getElementById('valorBusqueda').value.trim().toLowerCase();
@@ -31,18 +41,9 @@
         }
 
         resultados = personas.filter(persona => {
-          switch(criterio) {
-            case 'cedula':
-              return persona.cedula.includes(valorBusqueda);
-            case 'nombre':
-              return persona.nombre.toLowerCase().includes(valorBusqueda);
-            case 'apellido':
-              return persona.apellido.toLowerCase().includes(valorBusqueda);
-            case 'email':
-              return persona.email.toLowerCase().includes(valorBusqueda);
-            default:
-              return false;
-          }
+          // Usamos .toString() para evitar errores si el campo es numérico
+          const dato = (persona[criterio] || '').toString().toLowerCase();
+          return dato.includes(valorBusqueda);
         });
 
         mostrarResultados();
@@ -73,6 +74,7 @@
         resultados.forEach((persona) => {
           const fila = tbody.insertRow();
           fila.className = "hover:bg-purple-500/10 transition-colors";
+          // CORRECCIÓN IMPORTANTE: Las comillas simples en '${persona.id}' son obligatorias
           fila.innerHTML = `
             <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${persona.nombre}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-white">${persona.apellido}</td>
@@ -87,10 +89,10 @@
               </span>
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">
-              <button onclick="editarPersona(${persona.id})" class="bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 px-3 py-1 rounded-lg border border-blue-400/30 transition-all">
+              <button onclick="editarPersona('${persona.id}')" class="bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 px-3 py-1 rounded-lg border border-blue-400/30 transition-all">
                 ✏️ Editar
               </button>
-              <button onclick="eliminarPersona(${persona.id})" class="bg-red-500/20 hover:bg-red-500/30 text-red-400 px-3 py-1 rounded-lg border border-red-400/30 transition-all">
+              <button onclick="eliminarPersona('${persona.id}')" class="bg-red-500/20 hover:bg-red-500/30 text-red-400 px-3 py-1 rounded-lg border border-red-400/30 transition-all">
                 🗑️ Eliminar
               </button>
             </td>
@@ -107,7 +109,8 @@
       }
 
       function editarPersona(id) {
-        const persona = personas.find(p => p.id === id);
+        // Buscamos comparando strings
+        const persona = personas.find(p => p.id == id);
         if (!persona) return;
 
         document.getElementById('editId').value = persona.id;
@@ -127,13 +130,11 @@
         document.getElementById('modalEditar').classList.add('hidden');
       }
 
-      function guardarEdicion() {
-        const id = parseInt(document.getElementById('editId').value);
-        const index = personas.findIndex(p => p.id === id);
-
-        if (index !== -1) {
-          personas[index] = {
-            id: id,
+      // 4. GUARDAR EDICIÓN (PUT a la API)
+      async function guardarEdicion() {
+        const id = document.getElementById('editId').value;
+        
+        const datosActualizados = {
             nombre: document.getElementById('editNombre').value.trim(),
             apellido: document.getElementById('editApellido').value.trim(),
             cedula: document.getElementById('editCedula').value,
@@ -142,33 +143,59 @@
             telefono: document.getElementById('editTelefono').value,
             sexo: document.getElementById('editSexo').value,
             rol: document.getElementById('editRol').value
-          };
+        };
 
-          localStorage.setItem('personas', JSON.stringify(personas));
-          
-          const resultIndex = resultados.findIndex(p => p.id === id);
-          if (resultIndex !== -1) {
-            resultados[resultIndex] = personas[index];
-            mostrarResultados();
+        try {
+          const respuesta = await fetch(`${API_URL}/${id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(datosActualizados)
+          });
+
+          if (respuesta.ok) {
+              const personaActualizada = await respuesta.json();
+              
+              // Actualizamos arrays locales para ver cambios sin recargar
+              const index = personas.findIndex(p => p.id == id);
+              if (index !== -1) personas[index] = personaActualizada;
+
+              const resultIndex = resultados.findIndex(p => p.id == id);
+              if (resultIndex !== -1) resultados[resultIndex] = personaActualizada;
+
+              mostrarResultados();
+              cerrarModal();
+              mostrarMensaje('✅ Persona actualizada exitosamente', 'green');
+          } else {
+              alert('Error al guardar cambios');
           }
-          
-          cerrarModal();
-          mostrarMensaje('✅ Persona actualizada exitosamente', 'green');
+        } catch (error) {
+            console.error(error);
+            alert('Error de conexión');
         }
       }
 
-      function eliminarPersona(id) {
-        if (!confirm('¿Estás seguro de eliminar este registro?')) return;
+      // 5. ELIMINAR (DELETE a la API)
+      async function eliminarPersona(id) {
+        if (!confirm('¿Estás seguro de eliminar este registro de la base de datos?')) return;
 
-        personas = personas.filter(p => p.id !== id);
-        resultados = resultados.filter(p => p.id !== id);
-        
-        localStorage.setItem('personas', JSON.stringify(personas));
-        
-        mostrarResultados();
-        cargarDatos();
-        
-        mostrarMensaje('🗑️ Persona eliminada exitosamente', 'red');
+        try {
+           const respuesta = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+           
+           if (respuesta.ok) {
+             // Actualizamos arrays locales
+             personas = personas.filter(p => p.id != id);
+             resultados = resultados.filter(p => p.id != id);
+             
+             mostrarResultados();
+             document.getElementById('totalDisponibles').textContent = personas.length;
+             mostrarMensaje('🗑️ Persona eliminada exitosamente', 'red');
+           } else {
+             alert('No se pudo eliminar el registro');
+           }
+        } catch (error) {
+           console.error(error);
+           alert('Error de conexión');
+        }
       }
 
       function mostrarMensaje(texto, color) {
@@ -391,7 +418,6 @@
       </main>
     </div>
 
-    <!-- Modal de Edición -->
     <div id="modalEditar" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div class="bg-gray-900/95 backdrop-blur-md border border-purple-500/30 rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div class="p-6 border-b border-purple-500/30">

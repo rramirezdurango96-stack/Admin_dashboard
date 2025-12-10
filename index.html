@@ -12,13 +12,24 @@
       }
     </style>
     <script>
-      function actualizarEstadisticasDashboard() {
-        const personas = JSON.parse(localStorage.getItem('personas')) || [];
-        document.getElementById('totalPersonas').textContent = personas.length;
-        const admins = personas.filter(p => p.rol === 'Admin').length;
-        document.getElementById('totalAdmins').textContent = admins;
-        const usuarios = personas.filter(p => p.rol === 'Usuario').length;
-        document.getElementById('totalUsuarios').textContent = usuarios;
+      const API_URL = "https://6938c1094618a71d77d127da.mockapi.io/personas";
+
+      async function actualizarEstadisticasDashboard() {
+        try {
+          const respuesta = await fetch(API_URL);
+          const personas = await respuesta.json();
+
+          document.getElementById('totalPersonas').textContent = personas.length;
+          // Filtramos contando cuántos hay de cada rol
+          const admins = personas.filter(p => p.rol === 'Admin').length;
+          document.getElementById('totalAdmins').textContent = admins;
+          
+          const usuarios = personas.filter(p => p.rol === 'Usuario').length;
+          document.getElementById('totalUsuarios').textContent = usuarios;
+        } catch (error) {
+          console.error("Error cargando estadísticas:", error);
+          // Opcional: mostrar 0 o un guión si falla
+        }
       }
 
       window.onload = function() {
